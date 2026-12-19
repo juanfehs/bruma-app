@@ -1,0 +1,122 @@
+<!doctype html><html lang="es"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; worker-src 'self' blob:; style-src 'self'; img-src 'self' data: blob:; connect-src 'self' data: blob:; font-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta name="referrer" content="no-referrer">
+<meta name="theme-color" content="#000000" media="(prefers-color-scheme: dark)"><meta name="theme-color" content="#f2f2f7" media="(prefers-color-scheme: light)">
+<meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="apple-mobile-web-app-title" content="Bruma">
+<link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="icon.png"><link rel="stylesheet" href="styles.css">
+<title>Bruma · Finanzas</title></head>
+<body data-page="home">
+<header id="bar"><span id="barTitle">Tu panorama</span>
+<div class="tools">
+<button id="privacy" class="icon" aria-label="Ocultar montos" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/></svg></button>
+<label class="icon" aria-label="Importar extractos"><svg viewBox="0 0 24 24"><path d="M12 15V3m0 12-4-4m4 4 4-4M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2"/></svg><input hidden type="file" multiple id="files" accept=".pdf,.json"></label>
+<button id="add" class="icon tint" aria-label="Registrar gasto"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></button>
+</div></header>
+<main>
+<div class="title"><h1 id="heading">Tu panorama</h1><select id="period" aria-label="Mes"></select></div>
+<p id="status" role="status"></p>
+
+<section id="unlock" class="card center" data-view="home savings sim moves" hidden><img src="icon.png" width="76" height="76" alt=""><h2 id="unlockTitle">Bruma está bloqueada</h2><p id="unlockText">Desbloquea con Face ID. Si es la primera vez en este dispositivo, abre el QR de Vincular-iPhone.cmd o pega la clave.</p><button id="faceUnlock" class="filled wide" type="button"><span class="faceid"></span>Desbloquear con Face ID</button><details class="keyed"><summary>Usar la clave de lectura</summary><form id="unlockForm" class="card form"><label class="field">Clave<input id="unlockKey" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Pega la clave o el enlace"></label></form><button class="link strong" form="unlockForm">Desbloquear con la clave</button></details><p id="unlockError" class="neg"></p></section>
+<section id="faceSetup" class="card cta-card" data-view="home" hidden><div class="row"><span class="glyph"><span class="faceid"></span></span><span><b>Protege Bruma con Face ID</b><small>Funciona también en la app guardada en tu pantalla de inicio. La clave queda en tu llavero de iCloud, no en el navegador.</small></span></div><div class="row"><button id="faceLater" class="link" type="button">Ahora no</button><button id="faceEnable" class="filled" type="button">Activar Face ID</button></div></section>
+<section id="empty" class="card center" data-view="home"><img src="icon.png" width="76" height="76" alt=""><h2>Empieza con un extracto</h2><p>Bruma recibe tus extractos de Nu y BBVA desde tu correo. También puedes importar un PDF o el archivo Bruma.local.json. El análisis se hace en este dispositivo.</p><button id="demo" class="filled">Ver con datos de ejemplo</button></section>
+
+<section id="savingsEmpty" class="card center" data-view="savings" hidden><h2>Tus cajitas aparecerán aquí</h2><p>Cuando llegue tu extracto de Nu verás el total en cajitas, los rendimientos del mes y tu aporte frente a la meta.</p><button class="filled" id="toSim">Simular mis cajitas</button></section>
+<div id="dashboard" hidden>
+<section class="card hero" data-view="home">
+ <div class="row"><span class="eyebrow">Flujo neto del mes</span><span id="sources" class="chip"></span></div>
+ <div id="net" class="big money"></div>
+ <div id="plot"></div>
+ <div class="row axis"><small>1</small><small id="last"></small></div>
+ <div class="split"><div><small>Entradas</small><b id="plus" class="pos money"></b></div><div><small>Salidas</small><b id="minus" class="neg money"></b></div></div>
+</section>
+
+<section class="card" data-view="home" id="trendCard" hidden><div class="row"><span class="eyebrow">Dinero en tus cuentas</span><span id="trendDelta" class="chip"></span></div><div id="worth" class="big money"></div><div id="trend"></div><div class="row keys"><small><i class="dot k-in"></i>Entradas</small><small><i class="dot k-out"></i>Gasto real</small><small id="trendAvg" class="money"></small></div></section>
+
+<section class="card" data-view="home" id="ringsCard"><div class="row"><h2>Tu progreso</h2><button id="editBudgets" class="link">Presupuestos</button></div><div id="rings"></div></section>
+
+<h3 class="group" data-view="home">Hallazgos</h3>
+<div id="insights" class="scroller" data-view="home"></div>
+
+<button id="launch" class="card cta" data-view="home"><span class="glyph"><svg viewBox="0 0 24 24"><path d="M3 19h18M3 15l6-6 4 4 8-9M15 4h6v6"/></svg></span><span><b>Simula tus Cajitas</b><small>Interés diario, retención y meta</small></span><span class="chev">›</span></button>
+
+<h3 class="group" data-view="home">Destino del dinero</h3>
+<section class="card" data-view="home"><div id="donut"></div><div id="cats" class="list"></div><p class="foot">Gastos estimados por palabras clave. Transferencias y pagos de tarjeta se muestran aparte porque no son consumo.</p></section>
+
+<h3 class="group" data-view="home">Pagos recurrentes</h3>
+<section class="card" data-view="home"><div id="recurring" class="list"></div></section>
+
+<section id="boxes" class="card" data-view="savings" hidden></section>
+<section id="personal" class="card" data-view="savings"></section>
+
+<section id="transactions" data-view="moves">
+ <div class="search"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><input type="search" id="filter" placeholder="Buscar comercio o categoría" aria-label="Buscar"></div>
+ <div class="segmented" id="kind" role="tablist"><button data-kind="all" aria-pressed="true">Todo</button><button data-kind="out" aria-pressed="false">Salidas</button><button data-kind="in" aria-pressed="false">Entradas</button><button data-kind="card" aria-pressed="false">Tarjeta</button></div>
+ <div class="row"><h3 class="group" id="count">Movimientos</h3><button id="export" class="link">Exportar CSV</button></div>
+ <div id="list" class="card list"></div>
+</section>
+</div>
+
+<div id="simulation" data-view="sim">
+<section class="card hero" id="projection"><div class="row"><span class="eyebrow">Saldo proyectado</span><span id="duration" class="chip"></span></div>
+<div id="final" class="big money"></div><div class="pos" id="target"></div><p id="need"></p>
+<div id="curve"></div><p id="scrub" aria-live="polite"></p><div class="row axis"><small>Hoy</small><small id="yearend"></small></div>
+<div class="split"><div><small>Intereses netos</small><b class="pos money" id="gains"></b></div><div><small>Aportes netos</small><b class="money" id="invested"></b></div></div>
+<p id="retire"></p><p id="comp" aria-live="polite"></p></section>
+
+<section class="card pulse" id="breakdown">
+<small>Tu saldo inicial ha ganado mientras miras esta pantalla</small><b class="pos" id="live">$0,00</b><small id="perHour"></small>
+<div class="list">
+<div class="item"><span>Interés del primer día¹</span><b class="pos money" id="daily"></b></div>
+<div class="item"><span>Interés diario al final · <span id="endDate"></span></span><b class="pos money" id="enddaily"></b></div>
+<div class="item"><span>Intereses brutos</span><b class="money" id="gross"></b></div>
+<div class="item"><span>Retención estimada²</span><b class="neg money" id="withheld"></b></div>
+<div class="item"><span>Saldo final en pesos de hoy</span><b class="money" id="realValue"></b></div>
+</div>
+<details><summary>Proyección mes a mes</summary><table><thead><tr><th>Mes</th><th>Interés</th><th>Saldo</th></tr></thead><tbody id="schedule"></tbody></table></details>
+</section>
+
+<h3 class="group">Tu escenario <button id="resetSim" class="link">Restablecer</button></h3>
+<form id="params" class="card form">
+<label class="field">Saldo inicial<input id="initial" type="number" inputmode="decimal" min="0" max="999999999999" step="0.01" required value="0"></label>
+<button id="useNu" type="button" class="link" hidden></button>
+<label class="field">Aporte mensual<input id="monthly" type="number" inputmode="numeric" min="0" max="99999999999" value="2000000" required></label>
+<label class="field">Tasa E.A. (%)<input id="rate" type="number" inputmode="decimal" min="0" max="100" step="0.01" required value="9.35"></label>
+<div class="segmented rates"><button type="button" data-rate="9.35">Nu 9,35%</button><button type="button" data-rate="9.85">Nu Plus 9,85%</button><button type="button" id="impliedRate" data-rate="0" hidden></button></div>
+<label class="field stack">Plazo<input type="range" id="months" min="1" max="120" value="12"></label>
+<div class="segmented terms"><button type="button" data-term="3">3 m</button><button type="button" data-term="6">6 m</button><button type="button" data-term="12">1 año</button><button type="button" data-term="24">2 años</button><button type="button" data-term="60">5 años</button></div>
+<label class="field">Meta<input id="goal" type="number" inputmode="numeric" min="1" max="999999999999" value="24000000" required></label>
+<label class="toggle">Aportar al comenzar cada mes<input id="first" type="checkbox" role="switch"></label>
+<label class="toggle">Descontar retención en la fuente<input id="tax" type="checkbox" role="switch" checked></label>
+<details><summary>Tasa futura e inflación</summary>
+<label class="field">Tasa al final (%)<input id="endRate" type="number" inputmode="decimal" min="0" max="100" step="0.01" placeholder="Igual"></label>
+<label class="field">Inflación anual (%)<input id="inflation" type="number" inputmode="decimal" min="0" max="100" step="0.1" value="5" required></label>
+<p class="foot">Si el Banco de la República baja tasas, escribe la tasa que esperas al final: Bruma la mueve día a día. La inflación muestra tu saldo en pesos de hoy.</p></details>
+<details><summary>Simular un retiro</summary>
+<label class="field">Retiro<input type="number" id="withdraw" inputmode="numeric" min="0" max="999999999999" value="0" required></label>
+<label class="field">Mes del retiro<input type="number" id="when" inputmode="numeric" min="1" value="1" required></label>
+<label class="toggle">Cobrar 4x1000<input id="gmf" type="checkbox" role="switch"></label></details>
+<p id="simerror" role="alert"></p><button type="button" class="filled wide" id="compare">Comparar escenarios</button>
+</form>
+<p class="foot">Tasas de Nu Colombia a diciembre de 2026. Nu abona los rendimientos cada día y el interés de hoy rinde mañana. ¹ Sobre el saldo inicial antes de aportes, con el calendario real y la tasa diaria equivalente a la E.A. en 365 días. ² 7% del interés de un día que supere 0,055 UVT ($2.881 con la UVT de 2026). Son estimaciones: confirma en tu app y en el certificado de Nu.</p>
+</div>
+
+<details class="manage" data-view="home moves"><summary>Archivos y registros guardados</summary><div id="manage" class="list"></div><button id="faceOff" hidden>Desactivar Face ID en este dispositivo</button><button id="forget" hidden>Olvidar la clave en este dispositivo</button></details>
+<p class="foot" data-view="home">Los extractos llegan solos desde tu correo en los días de cada mes en que los mandan los bancos y se publican cifrados: solo los dispositivos vinculados pueden leerlos. Los gastos manuales y presupuestos se guardan en este dispositivo. Elimina un gasto manual cuando aparezca en el extracto.</p>
+</main>
+
+<nav id="dock" aria-label="Secciones">
+<button data-tab="home"><svg viewBox="0 0 24 24"><path d="M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1Z"/></svg>Inicio</button>
+<button data-tab="savings"><svg viewBox="0 0 24 24"><path d="M3 7.5 12 3l9 4.5-9 4.5Z M3 7.5v9L12 21l9-4.5v-9 M12 12v9"/></svg>Cajitas</button>
+<button data-tab="sim"><svg viewBox="0 0 24 24"><path d="M3 19h18M3 15l6-6 4 4 8-9M15 4h6v6"/></svg>Simular</button>
+<button data-tab="moves"><svg viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h10"/></svg>Actividad</button>
+</nav>
+
+<dialog id="modal" class="sheet"><form id="entry"><div class="grabber"></div><div class="sheet-bar"><button type="button" id="cancel" class="link">Cancelar</button><b>Nuevo gasto</b><button class="link strong">Guardar</button></div>
+<div class="card form"><label class="field">Comercio<input id="shop" required maxlength="100" autocomplete="off" placeholder="Café, mercado…"></label><label class="field">Valor<input id="cost" type="number" required min="0.01" step="0.01" max="999999999999" inputmode="decimal" placeholder="0"></label><label class="field">Fecha<input type="date" id="date" required></label></div>
+<div id="quickCats" class="chips"></div></form></dialog>
+
+<dialog id="budgets" class="sheet"><form id="budgetForm"><div class="grabber"></div><div class="sheet-bar"><button type="button" id="budgetCancel" class="link">Cancelar</button><b>Presupuestos</b><button class="link strong">Guardar</button></div>
+<p class="foot">Límite mensual por categoría en COP. Déjalo vacío para no medirlo.</p><div id="budgetFields" class="card form"></div></form></dialog>
+<script type="module" src="app.mjs"></script></body></html>
